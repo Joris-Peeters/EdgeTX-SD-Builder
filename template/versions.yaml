@@ -1,0 +1,9 @@
+# Pinned EdgeTX releases: exact tags from each repo's GitHub releases page:
+#   https://github.com/EdgeTX/edgetx/releases
+#   https://github.com/EdgeTX/edgetx-sdcard/releases
+#   https://github.com/EdgeTX/edgetx-sdcard-sounds/releases
+# The three repos are released separately, so their tags don't have to match.
+# Keep the same major.minor (e.g. 2.12) for firmware and sdcard.
+edgetx_firmware: <edgetx_firmware>
+edgetx_sdcard: <edgetx_sdcard>
+edgetx_sounds: <edgetx_sounds>
