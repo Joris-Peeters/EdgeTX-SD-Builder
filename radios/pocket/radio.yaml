@@ -23,4 +23,4 @@ sounds:
 
 # Folders in layers/ to copy onto the card, in this order (later files win).
 # The radio's own sd/ folder is copied after all layers.
-layers: []
+layers: [elrs]
