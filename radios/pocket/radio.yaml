@@ -1,0 +1,26 @@
+# Manifest for one radio, created by tools/new_radio.py. See the README for how it is used.
+schema: 1
+
+# Display name, only used in messages.
+name: "RadioMaster Pocket"
+
+firmware:
+  # Firmware build target: the start of the file name in the EdgeTX firmware zip,
+  # e.g. pocket, tx16s, tx16smk3, boxer. Its file is staged in FIRMWARE/.
+  target: pocket
+
+# Optional: edgetx-sdcard package (screen type). By default it is looked up from
+# the firmware target in the pinned release's sdcard.json. Set it only if your
+# target isn't listed there, or to override it. Values: bw128x64, bw212x64,
+# c320x240, c320x480, c480x272, c480x320, c800x480.
+# package: <package>
+
+# Voice pack from edgetx-sdcard-sounds: the part of the asset name between
+# "edgetx-sdcard-sounds-" and the version, e.g. en, en_gb-libby, en_us-sara, fr, de.
+# Remove this block to build without a voice pack.
+sounds:
+  voice: en
+
+# Folders in layers/ to copy onto the card, in this order (later files win).
+# The radio's own sd/ folder is copied after all layers.
+layers: []
