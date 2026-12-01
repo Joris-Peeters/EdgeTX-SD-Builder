@@ -1,4 +1,4 @@
-# Manifest for one radio, created by tools/new_radio.py. See docs/layout.md for the full reference.
+# Manifest for one radio, created by tools/new_radio.py. See the README for how it is used.
 schema: 1
 
 # Display name, only used in messages.

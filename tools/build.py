@@ -4,12 +4,11 @@
 Order: edgetx-sdcard package, voice pack, layers (in order), the radio's sd/ overlay,
 then the firmware file in FIRMWARE/. Later steps overwrite earlier ones.
 """
-import argparse
 import shutil
 import sys
 import zipfile
 
-from lib import upstream
+from lib import cli, upstream
 from lib.config import BUILD, LAYERS, RADIOS, ROOT, BuildError, load_radio, load_versions, radio_names
 
 
@@ -54,26 +53,24 @@ def build(name, versions):
     print(f"  output    {out.relative_to(ROOT).as_posix()}/  ({len(files)} files, {size_mb:.1f} MB)")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("radios", nargs="*", help="folder names in radios/ (default: all of them)")
-    names = parser.parse_args().radios or radio_names()
+def build_radios(args):
+    """Build each radio, carrying on after a failure."""
+    names = args.radios or radio_names()
+    if not names:
+        raise BuildError("no radios in radios/ yet; add one with tools/new_radio.py")
+    versions = load_versions()
     failed = []
-    try:
-        versions = load_versions()
-        if not names:
-            raise BuildError("no radios found in radios/")
-    except BuildError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 1
     for name in names:
         try:
             build(name, versions)
         except BuildError as e:
             print(f"error: {e}", file=sys.stderr)
             failed.append(name)
-    return 1 if failed else 0
+    if failed:
+        raise BuildError(f"failed to build: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    parser = cli.parser(__doc__)
+    parser.add_argument("radios", nargs="*", help="folder names in radios/ (default: all of them)")
+    sys.exit(cli.run(build_radios, parser))

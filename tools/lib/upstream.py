@@ -1,6 +1,12 @@
 """Download EdgeTX release assets (cached) and find the files we need in them.
 
-Formats are described in docs/upstream-formats.md.
+What the releases contain (the three repos are released separately):
+- EdgeTX/edgetx-sdcard: <package>.zip per screen type (bw128x64, c480x272, ...) holding the SD card
+  root, and sdcard.json mapping each radio to its package: [name, "<target>-", package].
+- EdgeTX/edgetx-sdcard-sounds: edgetx-sdcard-sounds-<voice>-<X.Y.Z>.zip (voice e.g. en_gb-libby),
+  holding SOUNDS/<lang>/... so it also unpacks at the SD card root.
+- EdgeTX/edgetx: edgetx-firmware-<tag>.zip holding <target>-<sha>.bin (.uf2 on STM32H7 radios)
+  and fw.json: [name, "<target>-"]. fw.json can list targets without a file, so use the file names.
 """
 import json
 import re
@@ -85,19 +91,24 @@ def sounds_zip(tag, voice):
                          f"https://github.com/{SOUNDS}/releases/tag/{tag}") from None
 
 
+def firmware_zip(tag):
+    """The firmware zip of an EdgeTX release, and {target: file name} of the firmware files in it."""
+    path = download(FIRMWARE, tag, f"edgetx-firmware-{tag}.zip")
+    with zipfile.ZipFile(path) as z:
+        return path, {m["target"]: name for name in z.namelist() if (m := FIRMWARE_FILE.fullmatch(name))}
+
+
 def firmware_targets(tag):
-    """{target: radio name} for the firmware files in a release's zip (downloaded and cached)."""
-    with zipfile.ZipFile(download(FIRMWARE, tag, f"edgetx-firmware-{tag}.zip")) as z:
+    """{target: radio name} for the firmware files in a release, with the names from its fw.json."""
+    path, files = firmware_zip(tag)
+    with zipfile.ZipFile(path) as z:
         names = {prefix.rstrip("-"): name for name, prefix in json.loads(z.read("fw.json"))["targets"]}
-        targets = [m["target"] for file in z.namelist() if (m := FIRMWARE_FILE.fullmatch(file))]
-    return {target: names.get(target, target) for target in targets}
+    return {target: names.get(target, target) for target in files}
 
 
 def firmware_file(tag, target):
     """The firmware zip of an EdgeTX release and the name of the target's file in it."""
-    path = download(FIRMWARE, tag, f"edgetx-firmware-{tag}.zip")
-    with zipfile.ZipFile(path) as z:
-        files = {m["target"]: name for name in z.namelist() if (m := FIRMWARE_FILE.fullmatch(name))}
+    path, files = firmware_zip(tag)
     if target not in files:
         raise BuildError(f"unknown firmware target '{target}' in EdgeTX {tag}. Available: {choices(files)}")
     return path, files[target]

@@ -4,32 +4,16 @@
 Asks for every value that isn't passed as an argument, with a suggested default and the
 valid options (latest EdgeTX releases, targets in the firmware, voices in the sounds release).
 """
-import argparse
 import json
 import re
 import shutil
 import sys
 
-from lib import upstream
+from lib import cli, upstream
+from lib.cli import get
 from lib.config import RADIOS, REPOS, ROOT, BuildError, choices, layer_names, load_versions
 
 TEMPLATE = ROOT / "template"
-
-
-def get(given, question, default=None, valid=None):
-    """The argument if it was given (checked against valid), otherwise ask until the answer is valid."""
-    if given is not None:
-        if valid is not None and given not in valid:
-            raise BuildError(f"unknown {question} '{given}'. Available: {choices(valid)}")
-        return given
-    if valid is not None:
-        print(f"Available: {choices(valid)}")
-    while True:
-        answer = input(f"{question} [{default}]: " if default else f"{question}: ").strip() or default
-        if answer and (valid is None or answer in valid):
-            return answer
-        if answer:
-            print(f"  '{answer}' is not one of the available values")
 
 
 def create(args):
@@ -90,24 +74,12 @@ def create(args):
     print(f"next: python tools/build.py {name}")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+if __name__ == "__main__":
+    parser = cli.parser(__doc__)
     parser.add_argument("name", nargs="?", help="radio folder name, e.g. pocket")
     parser.add_argument("--display-name", help="suggested: the radio's name in fw.json, e.g. 'RadioMaster Pocket'")
     parser.add_argument("--target", help="firmware target, e.g. pocket")
     parser.add_argument("--package", help="edgetx-sdcard package, only for targets missing from sdcard.json")
     parser.add_argument("--voice", help="voice pack, e.g. en_gb-libby")
     parser.add_argument("--layers", help="comma-separated layers, e.g. common,elrs ('' for none)")
-    try:
-        create(parser.parse_args())
-    except BuildError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 1
-    except (KeyboardInterrupt, EOFError):
-        print()
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cli.run(create, parser))
